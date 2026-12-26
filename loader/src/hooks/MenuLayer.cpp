@@ -130,7 +130,10 @@ struct CustomMenuLayer : Modify<CustomMenuLayer, MenuLayer> {
         // secret hide/unhide toggle on the game title
         if (auto title = this->getChildByID("main-title")) {
             if (auto tap = HiddenModsTitleTap::create(title)) {
-                this->addChild(tap, -100);
+                // high Z order on purpose: Geode's touch dispatcher sorts handlers
+                // by Z order (not priority), so this makes it run before the
+                // menu's background layer, which would otherwise swallow the tap
+                this->addChild(tap, 1000);
             }
         }
 
