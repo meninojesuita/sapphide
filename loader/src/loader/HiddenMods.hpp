@@ -2,6 +2,7 @@
 
 #include <Geode/loader/Dirs.hpp>
 #include <Geode/utils/file.hpp>
+#include <atomic>
 #include <cctype>
 #include <sstream>
 #include <string>
@@ -12,6 +13,21 @@
 // per line, lines starting with # are comments). Deliberately never logs, so
 // it is safe to call from the logger and from the crash handler.
 namespace geode::hidden_mods {
+    // runtime switch: true = hide the mods in hidden-mods.txt (default on every
+    // launch), false = show everything. Toggled by tapping the GD title.
+    inline std::atomic<bool>& enabledFlag() {
+        static std::atomic<bool> flag{true};
+        return flag;
+    }
+
+    inline bool isEnabled() {
+        return enabledFlag().load();
+    }
+
+    inline void setEnabled(bool on) {
+        enabledFlag().store(on);
+    }
+
     inline std::unordered_set<std::string> const& get() {
         static std::unordered_set<std::string> const ids = [] {
             std::unordered_set<std::string> out;
@@ -39,10 +55,11 @@ namespace geode::hidden_mods {
     }
 
     inline bool contains(std::string const& id) {
-        return get().contains(id);
+        return isEnabled() && get().contains(id);
     }
 
     inline bool mentions(std::string_view text) {
+        if (!isEnabled()) return false;
         for (auto const& id : get()) {
             if (!id.empty() && text.find(id) != std::string_view::npos) {
                 return true;
@@ -52,6 +69,7 @@ namespace geode::hidden_mods {
     }
 
     inline std::string scrub(std::string text) {
+        if (!isEnabled()) return text;
         for (auto const& id : get()) {
             if (id.empty()) continue;
             size_t pos = 0;
