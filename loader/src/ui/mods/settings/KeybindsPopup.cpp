@@ -1,12 +1,13 @@
 #include "KeybindsPopup.hpp"
 #include <Geode/loader/ModSettingsManager.hpp>
+#include <loader/HiddenMods.hpp>
 
 static KeybindsPopupTab POPUP_TAB = KeybindsPopupTab::All;
 
 static std::vector<Mod*> getModsSorted() {
     auto mods = Loader::get()->getAllMods();
     std::erase_if(mods, [](Mod* mod) {
-        return !mod->isLoaded();
+        return !mod->isLoaded() || hidden_mods::contains(std::string(mod->getID()));
     });
 
     // Sort alphabetically
