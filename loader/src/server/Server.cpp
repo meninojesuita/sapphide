@@ -7,6 +7,7 @@
 #include <fmt/chrono.h>
 #include <arc/sync/Mutex.hpp>
 #include <loader/LoaderImpl.hpp>
+#include <loader/HiddenMods.hpp>
 #include "../internal/about.hpp"
 #include <Geode/loader/ModEvent.hpp>
 #include <Geode/loader/Loader.hpp>
@@ -951,6 +952,10 @@ ServerFuture<ServerModUpdateAllCheck> server::checkAllUpdates(bool useCache) {
         [](auto mod) { return mod->getID(); }
     );
     ranges::remove(modIDs, "geode.loader");
+    // hidden mods are never sent to the server (so they get no update checks)
+    std::erase_if(modIDs, [](std::string const& id) {
+        return geode::hidden_mods::contains(id);
+    });
 
     // if there's no mods, the request would just be empty anyways
     if (modIDs.empty()) {
