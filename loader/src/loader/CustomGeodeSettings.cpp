@@ -4,6 +4,7 @@
 #include <Geode/loader/SettingV3.hpp>
 #include <ui/GeodeStyle.hpp>
 #include <ui/mods/ModsLayer.hpp>
+#include <loader/HiddenMods.hpp>
 #include <Geode/cocos/robtop/sprite_nodes/CCFontSprite.h>
 
 using namespace geode::prelude;
@@ -16,6 +17,9 @@ $on_mod(Loaded) {
         }
         else if (buttonKey == "copy-mods-list") {
             auto mods = Loader::get()->getAllMods();
+            std::erase_if(mods, [](Mod* m) {
+                return hidden_mods::contains(std::string(m->getID()));
+            });
             if (mods.empty()) {
                 Notification::create("No mods installed", NotificationIcon::Info, 0.5f)->show();
                 return;
