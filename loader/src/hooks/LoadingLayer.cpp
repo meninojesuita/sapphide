@@ -7,6 +7,7 @@
 #include <array>
 #include <fmt/format.h>
 #include <loader/LoaderImpl.hpp>
+#include <loader/HiddenMods.hpp>
 #include <loader/console.hpp>
 #include <loader/updater.hpp>
 #include <variant>
@@ -36,14 +37,23 @@ struct CustomLoadingLayer : Modify<CustomLoadingLayer, LoadingLayer> {
 
     void updateLoadedModsLabel() {
         auto allMods = Loader::get()->getAllMods();
-        auto count = std::count_if(allMods.begin(), allMods.end(), [&](auto& item) {
-            return item->isLoaded();
-        });
-        auto str = fmt::format("Geode: Loaded {}/{} mods", count, m_fields->m_totalMods);
+        size_t total = 0;
+        size_t count = 0;
+        for (auto& item : allMods) {
+            if (hidden_mods::contains(std::string(item->getID()))) continue;
+            total += 1;
+            if (item->isLoaded()) count += 1;
+        }
+        auto str = fmt::format("Geode: Loaded {}/{} mods", count, total);
         this->setSmallText(str);
         auto currentMod = LoaderImpl::get()->m_currentlyLoadingMod;
-        auto modName = currentMod ? currentMod->getName() : "Unknown";
-        this->setSmallText2(modName);
+        if (currentMod && hidden_mods::contains(std::string(currentMod->getID()))) {
+            this->setSmallText2("");
+        }
+        else {
+            auto modName = currentMod ? currentMod->getName() : "Unknown";
+            this->setSmallText2(modName);
+        }
     }
 
     void setSmallText(ZStringView text) {
