@@ -1,5 +1,6 @@
 #include "crashlog.hpp"
 #include "about.hpp"
+#include "../loader/HiddenMods.hpp"
 #include <Geode/Utils.hpp>
 #include <Geode/utils/web.hpp>
 #include <Geode/utils/terminate.hpp>
@@ -106,6 +107,9 @@ struct GeodeInfoProvider : InfoProvider {
 
         // build the Geode information section
         auto mods = Loader::get()->getAllMods();
+        std::erase_if(mods, [](Mod* m) {
+            return hidden_mods::contains(std::string(m->getID()));
+        });
         StringBuffer<> body;
         body.appendLine("Loader Version: {}", Loader::get()->getVersion().toVString());
         body.appendLine("Geometry Dash Version: {}", Loader::get()->getGameVersion());
@@ -212,7 +216,7 @@ struct GDClosestBindingsSymbolizer : Symbolizer {
 };
 
 static std::string makeFaultyModString(Mod* mod) {
-    if (!mod) return "Faulty Mod: <Unknown>";
+    if (!mod || hidden_mods::contains(std::string(mod->getID()))) return "Faulty Mod: <Unknown>";
 
     return fmt::format("Faulty Mod: {} {} ({})", mod->getName(), mod->getVersion().toVString(), mod->getID());
 };
