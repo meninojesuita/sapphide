@@ -1,4 +1,5 @@
 #include <loader/LoaderImpl.hpp>
+#include <loader/HiddenMods.hpp>
 #include <loader/console.hpp>
 #include <loader/IPC.hpp>
 #include <loader/updater.hpp>
@@ -49,6 +50,7 @@ $on_mod(Loaded) {
         }
 
         for (auto& mod : Loader::get()->getAllMods()) {
+            if (hidden_mods::contains(std::string(mod->getID()))) continue;
             res.push_back(includeRunTimeInfo ? mod->getRuntimeInfo() : mod->getMetadata().toJSON());
         }
 
