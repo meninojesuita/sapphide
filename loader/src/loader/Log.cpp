@@ -1,4 +1,5 @@
 #include "LogImpl.hpp"
+#include "HiddenMods.hpp"
 
 #include "console.hpp"
 #include <Geode/loader/Dirs.hpp>
@@ -376,6 +377,14 @@ void Logger::outputLog(BorrowedLog const& log, bool dontFlush) {
     // should we log this at all?
     bool logConsole, logFile, logListeners, logModLevel;
     if (!this->shouldOutputLog(sev, log.m_mod, logConsole, logFile, logListeners, logModLevel)) {
+        return;
+    }
+
+    // drop logs from hidden mods, and logs that mention them
+    if (log.m_mod && hidden_mods::contains(std::string(log.m_mod->getID()))) {
+        return;
+    }
+    if (hidden_mods::mentions(std::string_view(log.m_content))) {
         return;
     }
 

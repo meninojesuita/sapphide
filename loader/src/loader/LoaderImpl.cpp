@@ -1,4 +1,5 @@
 #include "LoaderImpl.hpp"
+#include "HiddenMods.hpp"
 
 #include "LogImpl.hpp"
 #include "ModImpl.hpp"
@@ -1565,7 +1566,7 @@ int Loader::Impl::actionForKeybindSetting(KeybindSettingV3* setting) {
 std::vector<int> Loader::Impl::getActionsForKeybindCategory(std::optional<KeybindCategory> category) {
     auto mods = this->getAllMods();
     std::erase_if(mods, [](Mod* mod) {
-        return !mod->isLoaded();
+        return !mod->isLoaded() || hidden_mods::contains(std::string(mod->getID()));
     });
     std::ranges::sort(mods, [](Mod* a, Mod* b) {
         auto order = utils::string::caseInsensitiveCompare(a->getName(), b->getName());
