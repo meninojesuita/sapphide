@@ -13,6 +13,8 @@
 #include <Geode/utils/web.hpp>
 #include <loader/ModImpl.hpp>
 #include <loader/LoaderImpl.hpp>
+#include <loader/HiddenMods.hpp>
+#include <chrono>
 #include <loader/updater.hpp>
 #include <Geode/binding/ButtonSprite.hpp>
 #include <Geode/modify/LevelSelectLayer.hpp>
@@ -37,6 +39,71 @@ static size_t FOUND_MOD_UPDATES = 0;
 static size_t FOUND_MOD_DEPRECATIONS = 0;
 static size_t FOUND_MOD_ERRORS = 0;
 
+// Secret toggle: tapping the game's title 5 times (within 1.5s of each other)
+// hides / unhides the mods listed in hidden-mods.txt. It never swallows touches.
+class HiddenModsTitleTap : public CCLayer {
+protected:
+    Ref<CCNode> m_title;
+    int m_taps = 0;
+    std::chrono::steady_clock::time_point m_lastTap = {};
+
+    bool setup(CCNode* title) {
+        if (!CCLayer::init()) return false;
+        m_title = title;
+        this->setTouchEnabled(true);
+        return true;
+    }
+
+    void registerWithTouchDispatcher() override {
+        CCTouchDispatcher::get()->addTargetedDelegate(this, -501, false);
+    }
+
+    bool ccTouchBegan(CCTouch* touch, CCEvent*) override {
+        if (!m_title || !nodeIsVisible(m_title) || !nodeIsVisible(this)) return false;
+
+        auto local = m_title->convertToNodeSpace(touch->getLocation());
+        CCRect bounds { 0.f, 0.f, m_title->getContentWidth(), m_title->getContentHeight() };
+        if (!bounds.containsPoint(local)) return false;
+
+        auto now = std::chrono::steady_clock::now();
+        if (now - m_lastTap > std::chrono::milliseconds(1500)) {
+            m_taps = 0;
+        }
+        m_lastTap = now;
+        m_taps += 1;
+
+        if (m_taps >= 5) {
+            m_taps = 0;
+            bool nowHidden = !hidden_mods::isEnabled();
+            hidden_mods::setEnabled(nowHidden);
+            // make the mod lists rebuild the next time they are opened
+            ModListSource::clearAllCaches();
+
+            auto popup = PopupManager::get().quickPopup(
+                "Geode",
+                nowHidden ? "Mods hidden" : "Mods unhidden",
+                "OK"
+            );
+            popup->m_noElasticity = true;
+            popup.showQueue();
+        }
+
+        // never claim the touch, so buttons keep working
+        return false;
+    }
+
+public:
+    static HiddenModsTitleTap* create(CCNode* title) {
+        auto ret = new HiddenModsTitleTap();
+        if (ret->setup(title)) {
+            ret->autorelease();
+            return ret;
+        }
+        delete ret;
+        return nullptr;
+    }
+};
+
 class CustomMenuLayer;
 
 struct CustomMenuLayer : Modify<CustomMenuLayer, MenuLayer> {
@@ -59,6 +126,13 @@ struct CustomMenuLayer : Modify<CustomMenuLayer, MenuLayer> {
         // make sure to add the string IDs for nodes (Geode has no manual
         // hook order support yet so gotta do this to ensure)
         NodeIDs::provideFor(this);
+
+        // secret hide/unhide toggle on the game title
+        if (auto title = this->getChildByID("main-title")) {
+            if (auto tap = HiddenModsTitleTap::create(title)) {
+                this->addChild(tap, -100);
+            }
+        }
 
         auto winSize = CCDirector::sharedDirector()->getWinSize();
 
