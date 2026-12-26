@@ -1,6 +1,7 @@
 #include "ModListSource.hpp"
 #include <arc/future/Join.hpp>
 #include <server/DownloadManager.hpp>
+#include <loader/HiddenMods.hpp>
 
 void InstalledModsQuery::filter(ModListSource::ProvidedMods& mods) {
     std::vector<std::pair<ModSource, double>> filtered;
@@ -246,6 +247,7 @@ InstalledModListSource::ProviderTask InstalledModListSource::fetchPage(size_t pa
     }
     */
     for (auto& mod : Loader::get()->getAllMods()) {
+        if (hidden_mods::contains(std::string(mod->getID()))) continue;
         content.mods.push_back(ModSource(mod, this));
     }
     // If we're only checking mods that have updates, we first have to run
